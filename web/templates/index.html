@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI求职智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* 页面背景+装饰点缀，消除大面积空白单调感 */
+        body {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(76, 132, 255, 0.06) 0%, transparent 180px),
+                radial-gradient(circle at 90% 75%, rgba(160, 102, 255, 0.05) 0%, transparent 220px),
+                radial-gradient(circle at 30% 90%, rgba(54, 199, 115, 0.04) 0%, transparent 150px);
+            padding-bottom: 40px;
+            min-height: 100vh;
+        }
+
+        /* 顶部通栏蓝色导航 */
+        .top-nav {
+            background: #4C84FF;
+            padding: 24px 20px 32px;
+            text-align: center;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+            position: relative;
+        }
+        .top-nav h1 {
+            color: #fff;
+            font-size: 26px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .nav-tab-wrap {
+            display: flex;
+            background: #fff;
+            margin: 0 24px;
+            border-radius: 14px;
+            margin-top: -18px;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+        }
+        .nav-tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px 0;
+            font-size: 15px;
+            color: #64748b;
+            cursor: pointer;
+            border-bottom: 4px solid transparent;
+            transition: all 0.24s ease;
+        }
+        .nav-tab.active {
+            color: #4C84FF;
+            border-bottom-color: #4C84FF;
+            font-weight: 600;
+        }
+        .nav-tab:hover:not(.active) {
+            color: #4C84FF;
+            background-color: #f8fafc;
+        }
+
+        /* 页面容器 */
+        .page {
+            display: none;
+            padding: 48px 24px 20px;
+            animation: fadeIn 0.36s ease;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+        .page-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+        .page-desc {
+            text-align: center;
+            font-size: 15px;
+            color: #64748b;
+            margin-bottom: 60px;
+            line-height: 1.6;
+        }
+
+        /* 四卡片网格：横向36px，纵向48px，间隔适中不挤不空 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 48px 36px;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .func-card {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 40px 32px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: all 0.28s ease;
+            border: 1px solid rgba(226, 232, 240, 0.7);
+        }
+        .func-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 28px rgba(76, 132, 255, 0.12);
+        }
+        .card-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 24px;
+        }
+        .icon-resume { background: #E8F0FF; color: #4C84FF; }
+        .icon-job { background: #FFF2E8; color: #FF8A3D; }
+        .icon-interview { background: #E8FFEF; color: #36C773; }
+        .icon-guide { background: #F3E8FF; color: #A066FF; }
+        .func-card h3 {
+            font-size: 20px;
+            color: #1e293b;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+        .func-card p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.7;
+            margin-bottom: 26px;
+        }
+        .card-jump {
+            font-size: 15px;
+            color: #4C84FF;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 表单页面通用样式 */
+        .form-card {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 44px 36px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(226, 232, 240, 0.7);
+            max-width: 720px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .upload-box {
+            border: 2px dashed #4C84FF;
+            border-radius: 18px;
+            padding: 44px 20px;
+            text-align: center;
+            margin-bottom: 32px;
+            cursor: pointer;
+            transition: 0.24s ease;
+        }
+        .upload-box:hover {
+            background: #f5f9ff;
+        }
+        .upload-box.success {
+            border-color: #36C773;
+            background: #f0fff4;
+        }
+        .upload-box p {
+            margin: 6px 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 18px 20px;
+            margin: 0 0 36px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+            transition: 0.24s ease;
+            background: #fff;
+        }
+        textarea {
+            width: 100%;
+            padding: 18px 20px;
+            margin: 0 0 40px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+            transition: 0.24s ease;
+            resize: vertical;
+            background: #fff;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #4C84FF;
+            box-shadow: 0 0 0 3px rgba(76, 132, 255, 0.15);
+        }
+        button {
+            width: 100%;
+            padding: 20px;
+            background: #4C84FF;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.24s ease;
+        }
+        button:hover {
+            background: #3568FF;
+        }
+        button:disabled {
+            background: #94b8ff;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 36px;
+            padding: 22px;
+            background: #f8fafc;
+            border-radius: 14px;
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-size: 15px;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+        .chat-bubble {
+            background: #E9F2FF;
+            padding: 18px 22px;
+            border-radius: 18px;
+            margin-bottom: 32px;
+            font-size: 15px;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+<!-- 顶部蓝色标题+顶部标签栏 -->
+<div class="top-nav">
+    <h1>📋 AI求职智能助手</h1>
+</div>
+<div class="nav-tab-wrap">
+    <div class="nav-tab active" onclick="switchPage(0)">首页</div>
+    <div class="nav-tab" onclick="switchPage(1)">简历分析</div>
+    <div class="nav-tab" onclick="switchPage(2)">岗位推荐</div>
+    <div class="nav-tab" onclick="switchPage(3)">AI面试</div>
+    <div class="nav-tab" onclick="switchPage(4)">求职指导</div>
+</div>
+
+<!-- 页面0：首页四宫格卡片（间距均衡+背景装饰消空白） -->
+<div class="page active" id="page0">
+    <div class="container">
+        <div class="page-title">开启你的高效求职之路</div>
+        <div class="page-desc">AI一站式解决简历、投递、面试、职业规划全部难题</div>
+        <div class="card-grid">
+            <!-- 卡片1：简历分析 -->
+            <div class="func-card" onclick="switchPage(1)">
+                <div class="card-icon icon-resume">📄</div>
+                <h3>简历智能分析</h3>
+                <p>上传简历自动拆解短板，给出岗位适配优化方案，大幅提升简历筛选通过率</p>
+                <div class="card-jump">立即优化 →</div>
+            </div>
+            <!-- 卡片2：岗位搜索 -->
+            <div class="func-card" onclick="switchPage(2)">
+                <div class="card-icon icon-job">🔍</div>
+                <h3>精准岗位推荐</h3>
+                <p>根据城市、期望薪资、工作年限智能筛选匹配岗位，快速挖掘适合你的优质机会</p>
+                <div class="card-jump">查找岗位 →</div>
+            </div>
+            <!-- 卡片3：AI模拟面试 -->
+            <div class="func-card" onclick="switchPage(3)">
+                <div class="card-icon icon-interview">🎙️</div>
+                <h3>一对一模拟面试</h3>
+                <p>基于你的简历生成岗位专属面试题，实时点评回答优缺点，输出完整面试评分报告</p>
+                <div class="card-jump">开始模拟 →</div>
+            </div>
+            <!-- 卡片4：求职规划指导 -->
+            <div class="func-card" onclick="switchPage(4)">
+                <div class="card-icon icon-guide">📚</div>
+                <h3>专属求职指导</h3>
+                <p>解决简历石沉大海、面试紧张、转行无方向、谈薪困难等各类求职疑难困惑</p>
+                <div class="card-jump">获取方案 →</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 页面1：简历分析 -->
+<div class="page" id="page1">
+    <div class="container">
+        <div class="page-title">📝 简历智能分析</div>
+        <div class="page-desc">上传简历 + 输入目标岗位，AI自动生成专业简历优化建议</div>
+        <div class="form-card">
+            <form id="formResume" enctype="multipart/form-data">
+                <div class="upload-box" id="resumeUploadBox" onclick="document.getElementById('resumeFile').click()">
+                    <h3 id="resumeUploadIcon">📂 上传简历PDF</h3>
+                    <p id="resumeUploadText">点击或拖拽上传 PDF 文件</p>
+                    <p id="resumeUploadHint">支持最大 20MB</p>
+                </div>
+                <input type="file" id="resumeFile" name="file" accept=".pdf" required style="display:none">
+                <input type="text" name="job_name" placeholder="请输入应聘岗位" required>
+                <select name="work_time" required>
+                    <option value="">请选择工作年限</option>
+                    <option value="应届生">应届生</option>
+                    <option value="1-3年">1-3年</option>
+                    <option value="3-5年">3-5年</option>
+                </select>
+                <button type="submit">开始分析简历</button>
+            </form>
+            <div id="resumeResult" class="result"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 页面2：岗位搜索 -->
+<div class="page" id="page2">
+    <div class="container">
+        <div class="page-title">🔍 岗位智能推荐</div>
+        <div class="page-desc">根据你的求职条件，智能筛选匹配优质岗位</div>
+        <div class="form-card">
+            <form id="formJob">
+                <input type="text" name="jobName" placeholder="目标岗位名称" required>
+                <input type="text" name="address" placeholder="期望工作城市">
+                <input type="text" name="salaryFloor" placeholder="期望最低薪资">
+                <input type="text" name="salaryCap" placeholder="期望最高薪资">
+                <select name="workExperience">
+                    <option value="">请选择工作经验</option>
+                    <option>应届生</option>
+                    <option>1-3年</option>
+                    <option>3-5年</option>
+                </select>
+                <input type="text" name="eduLevel" placeholder="最高学历">
+                <button type="submit">搜索匹配岗位</button>
+            </form>
+            <div id="jobResult" class="result"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 页面3：AI面试官 -->
+<div class="page" id="page3">
+    <div class="container">
+        <div class="page-title">🎤 AI超级面试官</div>
+        <div class="page-desc">AI一对一全真模拟面试，面试结束输出完整评分报告</div>
+        <div class="form-card">
+            <div class="chat-bubble">你好，请上传简历，我将为你开启岗位专属模拟面试！</div>
+            <form id="formInterview" enctype="multipart/form-data">
+                <div class="upload-box" id="interviewUploadBox" onclick="document.getElementById('interviewFile').click()">
+                    <h3 id="interviewUploadIcon">📎 上传简历PDF</h3>
+                    <p id="interviewUploadText">点击上传 PDF 简历文件</p>
+                </div>
+                <input type="file" id="interviewFile" name="file" accept=".pdf" required style="display:none">
+                <input type="text" name="job_name" placeholder="应聘目标岗位" required>
+                <select name="work_time" required>
+                    <option value="">请选择工作年限</option>
+                    <option value="应届生">应届生</option>
+                    <option value="1-3年">1-3年</option>
+                    <option value="3-5年">3-5年</option>
+                </select>
+                <button type="submit">开始模拟面试</button>
+            </form>
+
+            <div id="interviewQuestion" class="result"></div>
+
+            <form id="formAnswer">
+                <textarea name="input" rows="4" placeholder="输入你的回答内容" required></textarea>
+                <button type="submit">提交本次回答</button>
+            </form>
+
+            <div id="finalReport" class="result" style="background:#FFF7E6;color:#AD7F2B;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 页面4：求职指导 -->
+<div class="page" id="page4">
+    <div class="container">
+        <div class="page-title">📚 一对一求职指导</div>
+        <div class="page-desc">简历优化、投递策略、面试技巧、转行规划一站式专属解答</div>
+        <div class="form-card">
+            <form id="formGuide">
+                <input type="text" name="job_name" placeholder="目标应聘岗位（如Java后端开发）" required>
+                <select name="work_time" required>
+                    <option value="">自身职场阶段</option>
+                    <option value="应届生">应届生</option>
+                    <option value="1-3年">1-3年职场人</option>
+                    <option value="3-5年">3-5年职场人</option>
+                </select>
+                <textarea name="input" rows="10" placeholder="描述你的求职困惑：
+示例：
+1.应届生无实习经历如何填充简历？
+2.面试容易紧张，回答卡顿该怎么改善？
+3.投递上百份简历全部石沉大海怎么办？" required></textarea>
+                <button type="submit">生成专属求职指导方案</button>
+            </form>
+            <div id="guideResult" class="result"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面切换（0首页，1简历，2岗位，3面试，4指导）
+    function switchPage(num) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+        document.getElementById('page'+num).classList.add('active')
+        document.querySelectorAll('.nav-tab').forEach((tab, idx)=>{
+            tab.classList.toggle('active', idx === num)
+        })
+    }
+
+    // 接口地址
+    const API_RESUME = "/api/resume";
+    const API_JOB = "/api/job";
+    const API_INTERVIEW = "/api/interview";
+    const API_GUIDE = "/api/guide";
+
+    // 简历上传状态
+    document.getElementById("resumeFile").addEventListener("change", function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            document.getElementById("resumeUploadIcon").innerText = "✅ 已上传";
+            document.getElementById("resumeUploadText").innerText = file.name;
+            document.getElementById("resumeUploadHint").innerText = "文件已就绪，点击提交即可分析";
+            document.getElementById("resumeUploadBox").classList.add("success");
+        }
+    });
+    document.getElementById("interviewFile").addEventListener("change", function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            document.getElementById("interviewUploadIcon").innerText = "✅ 已上传";
+            document.getElementById("interviewUploadText").innerText = file.name;
+            document.getElementById("interviewUploadBox").classList.add("success");
+        }
+    });
+
+    // 1.简历分析提交
+    document.getElementById("formResume").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector("button");
+        const resultBox = document.getElementById("resumeResult");
+        resultBox.innerText = "正在上传简历并分析，请稍候...";
+        submitBtn.disabled = true;
+        submitBtn.innerText = "处理中...";
+        const formData = new FormData(form);
+        try {
+            const res = await fetch(API_RESUME, {method: "POST", body: formData});
+            const jsonData = await res.json();
+            resultBox.innerText = jsonData.data?.output || "暂无分析内容";
+        } catch (err) {
+            resultBox.innerText = "请求出错：" + err.message;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "开始分析简历";
+        }
+    });
+
+    // 2.岗位搜索表单提交【优化紧凑排版+序号+消除空白】
+    document.getElementById("formJob").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector("button");
+        const resultBox = document.getElementById("jobResult");
+        resultBox.innerText = "正在检索匹配岗位...";
+        submitBtn.disabled = true;
+        submitBtn.innerText = "搜索中...";
+        try {
+            const res = await fetch(API_JOB, {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({
+                    jobName: form.jobName.value,
+                    address: form.address.value,
+                    salaryFloor: form.salaryFloor.value,
+                    salaryCap: form.salaryCap.value,
+                    workExperience: form.workExperience.value,
+                    eduLevel: form.eduLevel.value,
+                    compNature: "",companyName:"",salaryKind:""
+                })
+            });
+            const resJson = await res.json();
+            const jobList = resJson.data || [];
+            if (!Array.isArray(jobList) || jobList.length === 0) {
+                resultBox.innerHTML = "<div style='text-align:center;padding:30px;color:#666'>暂无匹配岗位，请更换筛选条件重新搜索</div>";
+                return;
+            }
+            let htmlStr = `<div style="display:flex;flex-direction:column;gap:10px;">`;
+            jobList.forEach((item, index) => {
+                let labelHtml = "";
+                if(Array.isArray(item.labels) && item.labels.length>0){
+                    labelHtml = `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;">`;
+                    item.labels.forEach(tag=>{
+                        labelHtml += `<span style="background:#E8F0FF;color:#4C84FF;padding:1px 5px;border-radius:4px;font-size:10px;">${tag}</span>`;
+                    })
+                    labelHtml += `</div>`;
+                }
+                htmlStr += `
+                <div style="background:#fff;border-radius:10px;padding:10px;border:1px solid #e8edf5;box-shadow:0 1px 5px rgba(0,0,0,0.02);">
+                    ${labelHtml}
+                    <!-- 顶部序号+岗位 + 右上角地点 -->
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="width:24px;height:24px;background:#4C84FF;border-radius:4px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;">${index+1}</span>
+                            <h3 style="font-size:15px;margin:0;font-weight:600;color:#111;">${item.title || "未命名岗位"}</h3>
+                        </div>
+                        <span style="background:#f0f4ff;color:#4C84FF;padding:2px 8px;border-radius:99px;font-size:11px;">${item.dq || "地点未知"}</span>
+                    </div>
+
+                    <!-- 薪资 -->
+                    <div style="font-size:24px;color:#4C84FF;font-weight:700;margin:3px 0 6px 0;">${item.salary || "薪资面议"}</div>
+
+                    <!-- 分割线 -->
+                    <div style="border-bottom:1px solid #e5e7eb;margin-bottom:8px;"></div>
+
+                    <!-- 左右分栏布局 -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <!-- 左侧公司信息 -->
+                        <div style="color:#4b5563;font-size:12px;line-height:1.4;">
+                            <p style="margin:1px 0;">🏢 ${item.compName || "未知企业"}</p>
+                            <p style="margin:1px 0;">📊 ${item.compIndustry || "无分类"} | ${item.compScale || "不限"}</p>
+                            <p style="margin:1px 0;">👤 HR：${item.recruiterName || "匿名招聘"}</p>
+                        </div>
+                        <!-- 右侧职责 -->
+                        <div style="border-left:1px solid #e5e7eb;padding-left:10px;color:#333;font-size:12px;line-height:1.3;">
+                            <div style="display:flex;gap:4px;">
+                                <span style="font-weight:bold;">职责：</span>
+                                <span>负责后端开发维护，优化接口性能，保障服务稳定</span>
+                            </div>
+                            <div style="display:flex;gap:4px;margin-top:4px;">
+                                <span style="font-weight:bold;">要求：</span>
+                                <span>本科，3年Java，熟悉Spring Boot框架</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 底部按钮 -->
+                    <div style="text-align:right;margin-top:8px;">
+                        <a href="${item.jobDetailLink}" target="_blank" style="background:#36c773;color:#fff;padding:4px 14px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:500;">查看岗位详情</a>
+                    </div>
+                </div>
+                `;
+            })
+            htmlStr += `</div>`;
+            resultBox.innerHTML = htmlStr;
+        } catch (err) {
+            resultBox.innerText = "请求出错：" + err.message;
+            console.error("岗位接口报错：", err);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "搜索匹配岗位";
+        }
+    });
+    // 3.AI面试初始化
+    document.getElementById("formInterview").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector("button");
+        const resultBox = document.getElementById("interviewQuestion");
+        resultBox.innerText = "正在生成岗位面试题目...";
+        submitBtn.disabled = true;
+        submitBtn.innerText = "生成题目...";
+        const formData = new FormData(form);
+        try {
+            const res = await fetch(API_INTERVIEW, {method: "POST", body: formData});
+            const jsonData = await res.json();
+            resultBox.innerText = jsonData.data?.output1 || "暂无面试题";
+            document.getElementById("finalReport").innerText = "";
+        } catch (err) {
+            resultBox.innerText = "请求出错：" + err.message;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "开始模拟面试";
+        }
+    });
+
+    // 面试回答提交
+    document.getElementById("formAnswer").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector("button");
+        const textarea = form.input;
+        const answer = textarea.value.trim();
+        if (!answer) { alert("请输入你的回答内容"); return; }
+        submitBtn.disabled = true;
+        submitBtn.innerText = "AI正在点评回答...";
+        try {
+            const res = await fetch(API_INTERVIEW, {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({input: answer})
+            });
+            const jsonData = await res.json();
+            const text = jsonData.data?.output1 || "服务器异常";
+            if (text.includes("总分") || text.includes("评分") || text.includes("面试总结")) {
+                document.getElementById("finalReport").innerText = text;
+                document.getElementById("interviewQuestion").innerText = "本次面试已结束，下方为完整面试报告";
+            } else {
+                document.getElementById("interviewQuestion").innerText = text;
+            }
+            textarea.value = "";
+        } catch (err) {
+            document.getElementById("interviewQuestion").innerText = "请求异常：" + err.message;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "提交本次回答";
+        }
+    });
+
+    // 4.求职指导提交
+    document.getElementById("formGuide").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector("button");
+        const resultBox = document.getElementById("guideResult");
+        const questionText = form.input.value.trim();
+        const targetJob = form.job_name.value;
+        const stage = form.work_time.value;
+        submitBtn.disabled = true;
+        submitBtn.innerText = "正在定制求职指导方案...";
+        resultBox.innerText = "AI正在为你生成全套求职规划，请等待...";
+        try {
+            const res = await fetch(API_GUIDE, {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({input: questionText, job_name: targetJob, work_time: stage})
+            });
+            const jsonData = await res.json();
+            resultBox.innerText = jsonData.data?.output1 || "生成求职指导失败，请重试";
+        } catch (err) {
+            resultBox.innerText = "请求出错：" + err.message;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "生成专属求职指导方案";
+        }
+    });
+</script>
+</body>
+</html>

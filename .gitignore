@@ -1,0 +1,11 @@
+# IDE配置缓存，不上传
+.idea/
+# Windows系统隐藏文件
+desktop.ini
+# Mac系统文件
+.DS_Store
+# 压缩包、媒体文件（不需要上传的资源）
+*.zip
+*.rar
+*.mp4
+*.pdf
